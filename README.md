@@ -62,6 +62,23 @@ se vencerem com a página aberta). O site mostra a última verificação por loj
 Verificação manual continua possível: edite `src/data/verified-offers.json`
 (mesmo formato) e faça push; a próxima coleta automática parte dele.
 
+## Alertas de jogo novo
+
+Sem backend e sem conta, duas vias honestas:
+
+- **Notificação no navegador (aba aberta):** botão "Ativar alertas" usa a
+  Notification API. A página reconsulta as ofertas a cada 15 minutos e avisa
+  jogo novo e oferta prestes a expirar (1h/6h/24h/48h, por loja escolhida).
+  Preferências e histórico de avisos ficam no `localStorage` do aparelho;
+  desativar é um clique. **Limite:** com a aba fechada, não avisa.
+- **Feed RSS/Atom:** [`/feed.xml`](https://tracker-jogos-gratis.vercel.app/feed.xml)
+  lista as ofertas atuais para qualquer leitor de feeds, que avisa no ritmo dele.
+
+**O que exigiria backend (decisão futura):** push web com o site fechado e
+alerta por e-mail precisam de servidor guardando assinaturas/endereços
+(banco + chaves VAPID ou provedor de e-mail), com custo e responsabilidade
+de dados pessoais. Não foi feito agora de propósito.
+
 ## Deploy
 
 Projeto novo na Vercel (plano Hobby), ligado a este repositório: push na branch principal = deploy de produção. Sem variáveis de ambiente, sem custo, sem banco.

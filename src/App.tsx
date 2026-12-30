@@ -8,6 +8,7 @@ import {
   splitByExpiry,
   type Offer,
 } from "../shared/offers.mjs";
+import { expiryRemindersDue, newOffersToNotify } from "../shared/alerts.mjs";
 import verified from "./data/verified-offers.json";
 
 type StoreFilter = "all" | Offer["store"];
@@ -28,6 +29,32 @@ interface Payload {
 }
 
 const CLAIMED_KEY = "tracker-jogos-gratis:claimed:v1";
+const ALERTS_KEY = "tracker-jogos-gratis:alerts:v1";
+
+interface AlertPrefs {
+  enabled: boolean;
+  stores: Offer["store"][];
+  remindHours: number;
+  seenKeys: string[];
+  remindedKeys: string[];
+}
+
+const DEFAULT_ALERTS: AlertPrefs = {
+  enabled: false,
+  stores: ["epic_pc", "epic_mobile", "steam", "gog"],
+  remindHours: 24,
+  seenKeys: [],
+  remindedKeys: [],
+};
+
+function loadAlerts(): AlertPrefs {
+  try {
+    const raw = localStorage.getItem(ALERTS_KEY);
+    return raw ? { ...DEFAULT_ALERTS, ...(JSON.parse(raw) as AlertPrefs) } : DEFAULT_ALERTS;
+  } catch {
+    return DEFAULT_ALERTS;
+  }
+}
 
 function loadClaimed(): Set<string> {
   try {
@@ -57,10 +84,13 @@ export default function App() {
   const [filter, setFilter] = useState<StoreFilter>("all");
   const [claimed, setClaimed] = useState<Set<string>>(loadClaimed);
   const [now, setNow] = useState(Date.now());
+  const [alerts, setAlerts] = useState<AlertPrefs>(loadAlerts);
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/offers")
+    const load = () =>
+      fetch("/api/offers")
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<Payload>;
@@ -68,14 +98,18 @@ export default function App() {
       .then((data) => {
         if (!cancelled) setPayload(data);
       })
-      .catch(() => {
-        if (!cancelled) {
-          setPayload(seedPayload());
-          setUsingSeed(true);
-        }
-      });
+        .catch(() => {
+          if (!cancelled) {
+            setPayload((prev) => prev ?? seedPayload());
+            setUsingSeed(true);
+          }
+        });
+    load();
+    // Reconsulta a cada 15 min: jogo novo aparece (e alerta) sem recarregar.
+    const id = setInterval(load, 15 * 60 * 1000);
     return () => {
       cancelled = true;
+      clearInterval(id);
     };
   }, []);
 
@@ -91,6 +125,14 @@ export default function App() {
       // localStorage indisponível (modo privado): o botão só não persiste.
     }
   }, [claimed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
+    } catch {
+      // sem persistência, os alertas valem só nesta visita
+    }
+  }, [alerts]);
 
   const offers = useMemo(() => {
     if (!payload) return [];
@@ -117,6 +159,64 @@ export default function App() {
       else nextSet.add(key);
       return nextSet;
     });
+
+  useEffect(() => {
+    if (!alerts.enabled || !payload) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const fresh = newOffersToNotify(offers, {
+      seenKeys: alerts.seenKeys,
+      stores: alerts.stores,
+    });
+    const due = expiryRemindersDue(offers, {
+      now,
+      remindHours: alerts.remindHours,
+      notifiedKeys: alerts.remindedKeys,
+      stores: alerts.stores,
+      claimedKeys: [...claimed],
+    });
+    if (fresh.length === 0 && due.length === 0) return;
+    for (const offer of fresh) {
+      new Notification(`🎮 ${offer.title} grátis na ${STORES[offer.store]}`, {
+        body: `Free-to-keep até ${formatDeadlineBRT(offer.endsAt)}. Toque para resgatar.`,
+        tag: offerKey(offer),
+      });
+    }
+    for (const offer of due) {
+      new Notification(`⏳ ${offer.title} está acabando`, {
+        body: `Grátis na ${STORES[offer.store]} até ${formatDeadlineBRT(offer.endsAt)} (${formatCountdown(offer.endsAt, now)}).`,
+        tag: `expiry:${offerKey(offer)}`,
+      });
+    }
+    setAlerts((prev) => ({
+      ...prev,
+      seenKeys: [...new Set([...prev.seenKeys, ...offers.map(offerKey)])],
+      remindedKeys: [
+        ...new Set([...prev.remindedKeys, ...due.map(offerKey)]),
+      ],
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alerts.enabled, payload, now]);
+
+  const enableAlerts = async () => {
+    if (!("Notification" in window)) {
+      setAlertMessage("Este navegador não suporta notificações. Use o feed RSS abaixo.");
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setAlertMessage(
+        "Permissão de notificação negada. Você pode liberar nas configurações do navegador ou usar o feed RSS.",
+      );
+      return;
+    }
+    setAlertMessage(null);
+    setAlerts((prev) => ({
+      ...prev,
+      enabled: true,
+      // Não notifica o que já está no ar ao ativar: só jogo novo daqui pra frente.
+      seenKeys: [...new Set([...prev.seenKeys, ...offers.map(offerKey)])],
+    }));
+  };
 
   return (
     <main className="page">
@@ -233,6 +333,70 @@ export default function App() {
             </article>
           );
         })}
+      </section>
+
+      <section className="alerts" aria-label="Alertas de jogo novo">
+        <h2>🔔 Alertas de jogo novo</h2>
+        <p>
+          Ative para ser avisado <strong>neste navegador, com a aba aberta</strong>,
+          quando entrar jogo novo e antes de uma oferta expirar. Sem conta e
+          sem e-mail: as preferências ficam só no seu aparelho. Para acompanhar
+          com o site fechado, assine o <a href="/feed.xml">feed RSS/Atom</a> no
+          seu leitor de feeds.
+        </p>
+        {alertMessage && <p className="alert-message">{alertMessage}</p>}
+        <div className="alert-controls">
+          {alerts.enabled ? (
+            <button
+              type="button"
+              className="chip"
+              onClick={() => setAlerts((prev) => ({ ...prev, enabled: false }))}
+            >
+              Desativar alertas
+            </button>
+          ) : (
+            <button type="button" className="claim" onClick={enableAlerts}>
+              Ativar alertas neste navegador
+            </button>
+          )}
+          <a className="chip rss-link" href="/feed.xml">
+            Feed RSS/Atom
+          </a>
+        </div>
+        <fieldset className="alert-stores">
+          <legend>Lojas</legend>
+          {(Object.keys(STORES) as Offer["store"][]).map((store) => (
+            <label key={store}>
+              <input
+                type="checkbox"
+                checked={alerts.stores.includes(store)}
+                onChange={(e) =>
+                  setAlerts((prev) => ({
+                    ...prev,
+                    stores: e.target.checked
+                      ? [...prev.stores, store]
+                      : prev.stores.filter((s) => s !== store),
+                  }))
+                }
+              />{" "}
+              {STORES[store]}
+            </label>
+          ))}
+        </fieldset>
+        <label className="alert-remind">
+          Lembrar antes de expirar:{" "}
+          <select
+            value={alerts.remindHours}
+            onChange={(e) =>
+              setAlerts((prev) => ({ ...prev, remindHours: Number(e.target.value) }))
+            }
+          >
+            <option value={1}>1 hora antes</option>
+            <option value={6}>6 horas antes</option>
+            <option value={24}>24 horas antes</option>
+            <option value={48}>48 horas antes</option>
+          </select>
+        </label>
       </section>
 
       {payload && payload.checks.length > 0 && (

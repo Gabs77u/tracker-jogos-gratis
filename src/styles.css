@@ -109,3 +109,15 @@ body {
   .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
   .chip { flex: 0 0 auto; }
 }
+
+/* Ponto 3: alertas */
+.alerts { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-top: 32px; }
+.alerts h2 { margin-top: 0; font-size: 1.1rem; }
+.alerts p { color: var(--muted); }
+.alert-message { color: #fbbf24 !important; }
+.alert-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.rss-link { display: inline-flex; align-items: center; text-decoration: none; }
+.alert-stores { border: 1px solid var(--border); border-radius: 12px; margin-top: 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+.alert-stores label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+.alert-remind { display: block; margin-top: 12px; color: var(--muted); }
+.alert-remind select { min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; }
