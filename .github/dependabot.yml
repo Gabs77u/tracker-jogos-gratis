@@ -4,7 +4,32 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    # Major é atualização manual, feita junto e com teste:
+    # vite e @vitejs/plugin-react precisam subir em conjunto.
+    # Security updates continuam chegando mesmo com este ignore.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      patch-e-minor:
+        patterns:
+          - "*"
+        update-types:
+          - patch
+          - minor
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions-patch-e-minor:
+        patterns:
+          - "*"
+        update-types:
+          - patch
+          - minor
