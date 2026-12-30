@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "description": "Tracker de jogos grátis free-to-keep da Epic, Steam e GOG, com prazo em horário de Brasília.",
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "tracker-jogos-gratis",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "update-offers": "node scripts/update-offers.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
