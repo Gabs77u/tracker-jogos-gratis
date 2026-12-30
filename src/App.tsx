@@ -155,22 +155,26 @@ export default function App() {
 
       {next && (
         <section className="next" aria-label="Próximo a expirar">
-          <p className="next-label">⏳ Próximo a expirar</p>
-          <div className="next-body">
-            <div>
-              <h2>{next.title}</h2>
-              <p className="store">{STORES[next.store]}</p>
-              <p className="deadline">Até {formatDeadlineBRT(next.endsAt)}</p>
+          <Cover offer={next} className="next-cover" />
+          <div className="next-content">
+            <p className="next-label">⏳ Próximo a expirar</p>
+            <div className="next-body">
+              <div>
+                <h2>{next.title}</h2>
+                <p className="store">{STORES[next.store]}</p>
+                <PriceLine offer={next} />
+                <p className="deadline">Até {formatDeadlineBRT(next.endsAt)}</p>
+              </div>
+              <div className="countdown" aria-live="off">
+                {formatCountdown(next.endsAt, now)}
+              </div>
             </div>
-            <div className="countdown" aria-live="off">
-              {formatCountdown(next.endsAt, now)}
-            </div>
+            <OfferActions
+              offer={next}
+              claimed={claimed.has(offerKey(next))}
+              onToggle={() => toggleClaimed(next)}
+            />
           </div>
-          <OfferActions
-            offer={next}
-            claimed={claimed.has(offerKey(next))}
-            onToggle={() => toggleClaimed(next)}
-          />
         </section>
       )}
 
@@ -209,25 +213,11 @@ export default function App() {
               key={offerKey(offer)}
               className={isClaimed ? "card claimed" : "card"}
             >
-              {offer.imageUrl ? (
-                <img
-                  className="cover"
-                  src={offer.imageUrl}
-                  alt={`Capa de ${offer.title}`}
-                  loading="lazy"
-                />
-              ) : (
-                <div className="cover placeholder" aria-hidden="true">
-                  {offer.title.slice(0, 1)}
-                </div>
-              )}
+              <Cover offer={offer} className="cover" />
               <div className="card-body">
-                <p className="store">
-                  {STORES[offer.store]}
-                  {offer.originalPriceLabel &&
-                    ` · era ${offer.originalPriceLabel}`}
-                </p>
+                <p className="store">{STORES[offer.store]}</p>
                 <h3>{offer.title}</h3>
+                <PriceLine offer={offer} />
                 <p className="deadline">
                   Até {formatDeadlineBRT(offer.endsAt)} ·{" "}
                   <strong>{formatCountdown(offer.endsAt, now)}</strong>
@@ -281,6 +271,40 @@ export default function App() {
         </p>
       </footer>
     </main>
+  );
+}
+
+function Cover({ offer, className }: { offer: Offer; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!offer.imageUrl || failed) {
+    return (
+      <div className={`${className} placeholder`} aria-hidden="true">
+        <span>{offer.title.slice(0, 1)}</span>
+        <span className="badge">-100%</span>
+      </div>
+    );
+  }
+  return (
+    <div className={`${className} cover-wrap`}>
+      <img
+        src={offer.imageUrl}
+        alt={`Capa de ${offer.title}`}
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+      <span className="badge">-100%</span>
+    </div>
+  );
+}
+
+function PriceLine({ offer }: { offer: Offer }) {
+  return (
+    <p className="price">
+      {offer.originalPriceLabel && (
+        <s className="original-price">{offer.originalPriceLabel}</s>
+      )}{" "}
+      <strong className="free-price">Grátis</strong>
+    </p>
   );
 }
 

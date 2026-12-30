@@ -79,3 +79,33 @@ body {
 .checks h2 { margin-top: 0; font-size: 1.1rem; }
 .checks ul { margin: 0; padding-left: 20px; color: var(--muted); }
 .checks p { color: var(--muted); font-size: .9rem; margin-bottom: 0; }
+
+/* Ponto 2: capa e visual */
+.next { padding: 0; overflow: hidden; }
+.next-cover { width: 100%; aspect-ratio: 21 / 9; }
+.next-content { padding: 20px; }
+.cover-wrap { position: relative; overflow: hidden; }
+.cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .cover { aspect-ratio: 16 / 9; }
+.badge {
+  position: absolute; top: 10px; left: 10px;
+  background: var(--accent-dark); color: #fff; font-weight: 800;
+  padding: 4px 10px; border-radius: 999px; font-size: .85rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+.cover.placeholder { position: relative; }
+.price { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.original-price { color: var(--muted); }
+.free-price { color: var(--accent); font-size: 1.15rem; text-transform: uppercase; letter-spacing: .02em; }
+.card { transition: transform .15s ease, border-color .15s ease; }
+.card:hover { transform: translateY(-2px); border-color: var(--accent-dark); }
+.claim { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.claimed-btn, .chip { min-height: 44px; }
+@media (max-width: 560px) {
+  .next-cover { aspect-ratio: 16 / 9; }
+  .next-content { padding: 16px; }
+  .next-body { flex-direction: column; align-items: flex-start; }
+  .countdown { font-size: 2rem; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .chip { flex: 0 0 auto; }
+}

@@ -161,10 +161,22 @@ export async function collectAll({ now = Date.now(), previous, fetchFn = fetch, 
   );
   const order = ["epic_pc", "epic_mobile", "steam", "gog"];
   entries.sort((a, b) => order.indexOf(a.check.store) - order.indexOf(b.check.store));
-  const offers = splitByExpiry(
-    dedupeOffers(entries.flatMap((e) => e.offers)),
-    now,
-  ).active;
+  const previousByTitleStore = new Map(
+    previousOffers.map((o) => [`${o.title.toLowerCase()}|${o.store}`, o]),
+  );
+  const enriched = entries.flatMap((e) => e.offers).map((offer) => {
+    const prev = previousByTitleStore.get(
+      `${offer.title.toLowerCase()}|${offer.store}`,
+    );
+    if (!prev) return offer;
+    return {
+      ...offer,
+      imageUrl: offer.imageUrl ?? prev.imageUrl ?? null,
+      originalPriceLabel:
+        offer.originalPriceLabel ?? prev.originalPriceLabel ?? null,
+    };
+  });
+  const offers = splitByExpiry(dedupeOffers(enriched), now).active;
   return {
     checkedAt: new Date(now).toISOString(),
     checks: entries.map((e) => e.check),
