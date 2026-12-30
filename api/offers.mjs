@@ -1,38 +1,24 @@
-// GET /api/offers — ofertas free-to-keep atuais.
-// Epic PC vem ao vivo do feed público oficial da Epic; Steam, GOG, Epic mobile
-// e promoções de editora vêm de src/data/verified-offers.json (verificado à mão,
-// ver README "Como atualizar as ofertas"). Sem banco, sem login, sem custo.
+// GET /api/offers — ofertas free-to-keep atuais, coletadas ao vivo das
+// fontes públicas oficiais (Epic PC/mobile, Steam, GOG) com cache de borda.
+// src/data/verified-offers.json é o seed/fallback: promoções de editora da
+// Epic e a última oferta verificada de cada loja, usados se uma fonte cair.
+// Sem banco, sem login, sem custo.
 import verified from "../src/data/verified-offers.json" with { type: "json" };
-import { dedupeOffers, epicFeedToOffers, splitByExpiry } from "../shared/offers.mjs";
-
-const EPIC_FEED =
-  "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR";
+import { collectAll } from "../shared/collect.mjs";
+import { splitByExpiry } from "../shared/offers.mjs";
 
 export async function buildOffersPayload({ fetchFn = fetch, now = Date.now() } = {}) {
-  let epicLive = [];
-  let epicError = null;
-  try {
-    const res = await fetchFn(EPIC_FEED, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw new Error(`Epic feed HTTP ${res.status}`);
-    epicLive = epicFeedToOffers(await res.json(), now);
-  } catch (err) {
-    // Feed fora do ar não derruba o produto: cai para o seed verificado.
-    epicError = String(err?.message ?? err);
-  }
-  // Ao vivo primeiro: em duplicata (jogo+loja+prazo), a versão do feed vence.
-  const merged = dedupeOffers([...epicLive, ...(verified.offers ?? [])]);
-  const { active, expired } = splitByExpiry(merged, now);
+  const collected = await collectAll({ now, previous: verified, fetchFn });
+  const expiredCount = splitByExpiry(verified.offers ?? [], now).expired.length;
+  const epicCheck = collected.checks.find((c) => c.store === "epic_pc");
   return {
     generatedAt: new Date(now).toISOString(),
-    verifiedCheckedAt: verified.checkedAt ?? null,
-    checks: verified.checks ?? [],
-    epicLiveCount: epicLive.length,
-    epicError,
-    offers: active,
-    expiredCount: expired.length,
+    verifiedCheckedAt: collected.checkedAt,
+    checks: collected.checks,
+    epicLiveCount: epicCheck?.status === "ok" ? epicCheck.offersFound : 0,
+    epicError: epicCheck?.status === "error" ? epicCheck.note : null,
+    offers: collected.offers,
+    expiredCount,
   };
 }
 
@@ -42,7 +28,8 @@ export default async function handler(req, res) {
     return;
   }
   const payload = await buildOffersPayload();
-  // Cache de borda curto: o feed da Epic troca às 13h BRT; 10 min é seguro.
+  // Cache de borda: fontes oficiais são consultadas no máximo a cada
+  // 10 minutos por região, mesmo com muita visita. A Epic troca às 13h BRT.
   res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
   res.status(200).json(payload);
 }

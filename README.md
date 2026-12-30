@@ -27,12 +27,19 @@ Para rodar com a API igual à produção: `npx vercel dev`.
 
 ## Atualização automática das ofertas
 
-Um GitHub Actions ([`.github/workflows/update-offers.yml`](.github/workflows/update-offers.yml))
-roda **todo dia às 13:05 de Brasília** (16:05 UTC), logo depois que a Epic
-troca o jogo grátis, executa `npm run update-offers`, roda os testes e
-commita `src/data/verified-offers.json` se algo mudou — o push dispara o
-deploy automático na Vercel. Também dá para rodar à mão:
-`npm run update-offers` (ou `-- --dry-run` para só mostrar).
+A produção coleta **ao vivo** na `GET /api/offers` (cache de borda de
+10 minutos), então o site se atualiza sozinho — inclusive logo depois das
+13h, quando a Epic troca o jogo. O seed `src/data/verified-offers.json`
+serve de fallback e guarda promoções de editora verificadas.
+
+Para manter o seed fresco no repositório, há um GitHub Actions
+([`.github/workflows/update-offers.yml`](.github/workflows/update-offers.yml))
+para rodar **todo dia às 13:05 de Brasília** (16:05 UTC): executa
+`npm run update-offers`, roda os testes e commita o seed se algo mudou.
+⚠️ O arquivo do workflow ainda precisa ser adicionado ao GitHub pelo dono
+do repo (a integração do Muse não tem permissão de workflows — 403);
+enquanto isso, dá para rodar à mão: `npm run update-offers`
+(ou `-- --dry-run` para só mostrar).
 
 Fontes, todas públicas e oficiais, sem login, uma coleta por dia:
 

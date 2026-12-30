@@ -135,3 +135,25 @@ test("updateOffers: fonte que cai preserva oferta anterior vigente e registra er
   assert.equal(mobileCheck.checkedAt, new Date(NOW).toISOString());
   assert.match(mobileCheck.note, /mantidas as ofertas anteriores/);
 });
+
+test("api: coleta Steam e GOG ao vivo e registra check por loja", async () => {
+  const { buildOffersPayload } = await import("../api/offers.mjs");
+  const ends = Math.floor(Date.parse("2027-01-05T18:00:00.000Z") / 1000);
+  const fetchFn = async (url) => {
+    const text = (body) => ({ ok: true, text: async () => body, json: async () => JSON.parse(body) });
+    if (url.includes("freeGamesPromotions")) return text(JSON.stringify({ data: { Catalog: { searchStore: { elements: [] } } } }));
+    if (url.includes("egs-platform-service")) throw new Error("HTTP 403");
+    if (url.includes("search/results")) return text(JSON.stringify({ items: [{ name: "Jogo X", logo: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/123/abc/capsule.jpg" }] }));
+    if (url.includes("appdetails")) return text(JSON.stringify({ 123: { success: true, data: { type: "game", name: "Jogo X", header_image: "https://cdn.example/x.jpg" } } }));
+    if (url.includes("store.steampowered.com/app/123")) return text(`"purchase_option_name":"Jogo X","final_price_in_cents":"0","original_price_in_cents":"4999","formatted_final_price":"Grátis","formatted_original_price":"R$49,99","discount_pct":100,"is_free_to_keep":true,"free_to_keep_ends":${ends}`);
+    if (url.includes("gog.com")) return text(`{"endDate":"2027-01-02T16:00:59.000+02:00","product":{"id":"1","title":"Anna's Quest","productState":"default","coverHorizontal":"https://images.gog-statics.com/abc.png","slug":"annas_quest","productType":"game","price":{"base":"$19.99"}}}`);
+    throw new Error(`url inesperada ${url}`);
+  };
+  const payload = await buildOffersPayload({ fetchFn, now: NOW });
+  const titles = payload.offers.map((o) => o.title);
+  assert.ok(titles.includes("Jogo X"));
+  assert.ok(titles.includes("Anna's Quest"));
+  assert.ok(titles.includes("Calico")); // epic mobile caiu: seed preservado
+  assert.equal(payload.checks.find((c) => c.store === "steam").status, "ok");
+  assert.equal(payload.checks.find((c) => c.store === "epic_mobile").status, "error");
+});
