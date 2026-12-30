@@ -78,7 +78,7 @@ export function makeCollectors(fetchFn = fetch) {
     },
     async steam(_previous, now) {
       const search = await fetchJson(SOURCE_URLS.steamSearch);
-      const candidates = parseSteamSearchCandidates(search).slice(0, 20);
+      const candidates = parseSteamSearchCandidates(search).slice(0, 8);
       const offers = [];
       for (const candidate of candidates) {
         let details = null;

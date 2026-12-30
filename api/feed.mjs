@@ -5,11 +5,15 @@ import { offersToAtom } from "../shared/alerts.mjs";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
     res.status(405).json({ error: "method not allowed" });
     return;
   }
   const payload = await buildOffersPayload();
-  const host = req.headers?.host ?? "tracker-jogos-gratis.vercel.app";
+  const rawHost = String(req.headers?.host ?? "");
+  const host = /^[a-z0-9.-]+(:\d+)?$/i.test(rawHost)
+    ? rawHost
+    : "tracker-jogos-gratis.vercel.app";
   const xml = offersToAtom(payload.offers, {
     siteUrl: `https://${host}`,
     updatedAt: payload.generatedAt,

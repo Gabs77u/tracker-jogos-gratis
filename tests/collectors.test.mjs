@@ -167,7 +167,7 @@ test("coleta: oferta ao vivo sem capa/preço herda do seed anterior", async () =
       title: "Calico", store: "epic_mobile", endsAt: "2026-12-31T16:00:00.000Z",
       claimUrl: "https://store.epicgames.com/p/calico-android-83faf9",
       effort: "app", note: null, originalPriceLabel: "R$ 13,49",
-      imageUrl: "https://cdn.example/calico-seed.jpg",
+      imageUrl: "https://cdn1.epicgames.com/calico-seed.jpg",
     }],
   };
   const next = await collectAll({
@@ -175,11 +175,11 @@ test("coleta: oferta ao vivo sem capa/preço herda do seed anterior", async () =
     previous,
     collectors: {
       epic_mobile: async () => ({
-        offers: [{ ...previous.offers[0], originalPriceLabel: null, imageUrl: "https://cdn.example/calico-live.jpg" }],
+        offers: [{ ...previous.offers[0], originalPriceLabel: null, imageUrl: "https://cdn1.epicgames.com/calico-live.jpg" }],
         note: null,
       }),
     },
   });
-  assert.equal(next.offers[0].imageUrl, "https://cdn.example/calico-live.jpg");
+  assert.equal(next.offers[0].imageUrl, "https://cdn1.epicgames.com/calico-live.jpg");
   assert.equal(next.offers[0].originalPriceLabel, "R$ 13,49");
 });

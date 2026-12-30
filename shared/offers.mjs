@@ -19,10 +19,47 @@ export function offerKey(offer) {
   return `${title}|${offer.store}|${offer.endsAt}`;
 }
 
+const CLAIM_HOSTS = {
+  epic_pc: ["store.epicgames.com"],
+  epic_mobile: ["store.epicgames.com"],
+  steam: ["store.steampowered.com"],
+  gog: ["www.gog.com", "gog.com"],
+};
+const IMAGE_HOST_SUFFIXES = [
+  ".epicgames.com",
+  ".gog-statics.com",
+  ".steamstatic.com",
+];
+
+function isHttpsUrlOnHosts(url, hosts) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && hosts.includes(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Capa só de CDN oficial das lojas; qualquer outra vira placeholder. */
+export function sanitizeImageUrl(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const ok =
+      parsed.protocol === "https:" &&
+      IMAGE_HOST_SUFFIXES.some((suffix) => parsed.hostname.endsWith(suffix));
+    return ok ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export function isValidOffer(offer) {
   if (!offer || typeof offer !== "object") return false;
   if (!offer.title || !STORES[offer.store]) return false;
-  if (!offer.claimUrl || !/^https:\/\//.test(offer.claimUrl)) return false;
+  // Link de resgate só para o domínio oficial da loja: uma fonte
+  // comprometida não consegue mandar o visitante para phishing/XSS.
+  if (!isHttpsUrlOnHosts(offer.claimUrl, CLAIM_HOSTS[offer.store])) return false;
   const ends = Date.parse(offer.endsAt);
   return Number.isFinite(ends);
 }
@@ -37,7 +74,9 @@ export function dedupeOffers(offers) {
   for (const offer of offers ?? []) {
     if (!isValidOffer(offer)) continue;
     const key = offerKey(offer);
-    if (!seen.has(key)) seen.set(key, offer);
+    if (!seen.has(key)) {
+      seen.set(key, { ...offer, imageUrl: sanitizeImageUrl(offer.imageUrl) });
+    }
   }
   return [...seen.values()].sort(
     (a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt),

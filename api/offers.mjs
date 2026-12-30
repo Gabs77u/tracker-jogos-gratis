@@ -7,11 +7,20 @@ import verified from "../src/data/verified-offers.json" with { type: "json" };
 import { collectAll } from "../shared/collect.mjs";
 import { splitByExpiry } from "../shared/offers.mjs";
 
+// Cache em memória da instância: mesmo variando a query string para furar
+// o cache de borda, as lojas oficiais são consultadas no máximo 1x/5min
+// por instância (proteção contra abuso/amplificação).
+let instanceCache = { at: 0, payload: null };
+
 export async function buildOffersPayload({ fetchFn = fetch, now = Date.now() } = {}) {
+  const useCache = fetchFn === fetch;
+  if (useCache && instanceCache.payload && now - instanceCache.at < 5 * 60 * 1000) {
+    return instanceCache.payload;
+  }
   const collected = await collectAll({ now, previous: verified, fetchFn });
   const expiredCount = splitByExpiry(verified.offers ?? [], now).expired.length;
   const epicCheck = collected.checks.find((c) => c.store === "epic_pc");
-  return {
+  const payload = {
     generatedAt: new Date(now).toISOString(),
     verifiedCheckedAt: collected.checkedAt,
     checks: collected.checks,
@@ -20,10 +29,13 @@ export async function buildOffersPayload({ fetchFn = fetch, now = Date.now() } =
     offers: collected.offers,
     expiredCount,
   };
+  if (useCache) instanceCache = { at: now, payload };
+  return payload;
 }
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
     res.status(405).json({ error: "method not allowed" });
     return;
   }

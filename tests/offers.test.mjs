@@ -26,7 +26,7 @@ test("dedupe: mesmo jogo+loja+prazo com URL diferente vira um só", () => {
 });
 
 test("dedupe: mesmo jogo em loja diferente ou prazo diferente não some", () => {
-  const otherStore = { ...base, store: "gog" };
+  const otherStore = { ...base, store: "gog", claimUrl: "https://www.gog.com/en/game/together_after_dark" };
   const otherDate = { ...base, endsAt: "2027-01-03T03:03:00.000Z" };
   assert.equal(dedupeOffers([base, otherStore, otherDate]).length, 3);
 });
@@ -154,4 +154,19 @@ test("api: depois de todos os prazos, lista ativa fica vazia (estado vazio)", as
   });
   assert.equal(payload.offers.length, 0);
   assert.equal(payload.expiredCount, 6);
+});
+
+test("segurança: link de resgate fora do domínio oficial é descartado", () => {
+  const phishing = { ...base, title: "Phishing", claimUrl: "https://store.epicgames.com.evil.example/p/x" };
+  const js = { ...base, title: "JS", claimUrl: "javascript:alert(1)" };
+  const wrongStore = { ...base, title: "Troca", store: "steam" };
+  assert.equal(dedupeOffers([base, phishing, js, wrongStore]).length, 1);
+});
+
+test("segurança: capa fora das CDNs oficiais vira placeholder", () => {
+  const bad = { ...base, imageUrl: "https://evil.example/track.png" };
+  const good = { ...base, title: "Outro", endsAt: "2027-01-04T03:03:00.000Z", imageUrl: "https://cdn1.epicgames.com/ok.jpg" };
+  const [first, second] = dedupeOffers([bad, good]);
+  assert.equal(first.imageUrl, null);
+  assert.equal(second.imageUrl, "https://cdn1.epicgames.com/ok.jpg");
 });
