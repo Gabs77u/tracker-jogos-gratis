@@ -15,7 +15,13 @@ type StoreFilter = "all" | Offer["store"];
 interface Payload {
   generatedAt: string;
   verifiedCheckedAt: string | null;
-  checks: { store: string; offersFound: number; note: string | null }[];
+  checks: {
+    store: string;
+    offersFound: number;
+    note: string | null;
+    checkedAt?: string;
+    status?: string;
+  }[];
   offers: Offer[];
   expiredCount: number;
   epicError: string | null;
@@ -238,6 +244,34 @@ export default function App() {
           );
         })}
       </section>
+
+      {payload && payload.checks.length > 0 && (
+        <section className="checks" aria-label="Última verificação por loja">
+          <h2>Última verificação por loja</h2>
+          <ul>
+            {payload.checks.map((check) => (
+              <li key={check.store}>
+                <strong>{STORES[check.store as Offer["store"]] ?? check.store}</strong>
+                {" · "}
+                {check.checkedAt
+                  ? formatDeadlineBRT(check.checkedAt)
+                  : payload.verifiedCheckedAt
+                    ? formatDeadlineBRT(payload.verifiedCheckedAt)
+                    : "horário desconhecido"}
+                {" · "}
+                {check.offersFound}{" "}
+                {check.offersFound === 1 ? "oferta" : "ofertas"}
+                {check.status === "error" &&
+                  " · fonte indisponível na última coleta (ofertas anteriores mantidas)"}
+              </li>
+            ))}
+          </ul>
+          <p>
+            Coleta automática diária logo depois das 13h (Brasília), nas
+            fontes oficiais das lojas. Oferta expirada sai da lista sozinha.
+          </p>
+        </section>
+      )}
 
       <footer className="footer">
         <p>

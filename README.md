@@ -20,19 +20,40 @@ Para rodar com a API igual à produção: `npx vercel dev`.
 - **Front:** Vite + React + TypeScript, página única, responsiva.
 - **`GET /api/offers`** (função serverless na Vercel):
   - **Epic PC ao vivo** pelo feed público oficial da Epic (`freeGamesPromotions`, locale pt-BR, país BR). Só entra promoção vigente a 100% de desconto. Cache de borda de 10 minutos.
-  - **Steam, GOG, Epic mobile e promoções de editora** vêm de [`src/data/verified-offers.json`](src/data/verified-offers.json), verificado nas páginas oficiais das lojas.
+  - **Steam, GOG, Epic mobile e promoções de editora** vêm de [`src/data/verified-offers.json`](src/data/verified-offers.json), atualizado automaticamente todo dia (ver abaixo).
   - As duas fontes são mescladas com **deduplicação por jogo + loja + prazo** (a mesma oferta com URL diferente não aparece duas vezes) e ofertas expiradas são removidas.
   - Se o feed da Epic cair, a API responde só com o seed verificado — o site não quebra. Se a API inteira falhar, o front usa o seed embutido no bundle.
 - **“Já resgatei”** fica em `localStorage`, por oferta. Sem conta, sem banco.
 
-## Como atualizar as ofertas
+## Atualização automática das ofertas
 
-1. Rode `npm run update-offers` para ver o feed da Epic ao vivo e quais ofertas do seed já expiraram.
-2. Verifique Steam, GOG e Epic mobile nas páginas oficiais (busca de promoções a -100% na Steam BR, banner de giveaway na GOG, jogo mobile semanal no app/página da Epic). Confirme: jogo base, -100%, prazo exato, link oficial.
-3. Edite `src/data/verified-offers.json`: atualize `checkedAt`, `checks` (o que foi verificado em cada loja, inclusive “nenhuma oferta” com a nota do porquê) e `offers`.
-4. `npm test && npm run build`, commit e push — a Vercel faz deploy automático.
+Um GitHub Actions ([`.github/workflows/update-offers.yml`](.github/workflows/update-offers.yml))
+roda **todo dia às 13:05 de Brasília** (16:05 UTC), logo depois que a Epic
+troca o jogo grátis, executa `npm run update-offers`, roda os testes e
+commita `src/data/verified-offers.json` se algo mudou — o push dispara o
+deploy automático na Vercel. Também dá para rodar à mão:
+`npm run update-offers` (ou `-- --dry-run` para só mostrar).
 
-A Epic PC **não** precisa de atualização manual: o feed ao vivo cobre o jogo grátis vigente. O seed só precisa acompanhar as outras lojas e promoções de editora.
+Fontes, todas públicas e oficiais, sem login, uma coleta por dia:
+
+- **Epic PC:** feed público `freeGamesPromotions` (o mesmo da API).
+  Promoções de editora já verificadas e ainda vigentes são preservadas.
+- **Epic mobile:** endpoint público de descoberta da loja mobile (Android),
+  prateleira de jogos grátis. Esse endpoint às vezes responde desafio
+  anti-bot (403) para IPs de datacenter; nesse caso a oferta anterior ainda
+  vigente é mantida e o erro fica registrado no check da loja.
+- **Steam:** busca oficial em JSON (promoções, preço grátis, só jogos) e
+  validação de cada candidato na página oficial do app — só entra jogo base
+  a -100% com prazo de free-to-keep. Jogo base com DLC grátis não entra.
+- **GOG:** seção de giveaway embutida na home oficial (prazo, jogo e capa).
+
+Se qualquer fonte cair, as ofertas anteriores daquela loja que ainda não
+expiraram são preservadas, o check da loja registra o erro e a página segue
+no ar. Ofertas expiradas são removidas a cada coleta (e também no cliente,
+se vencerem com a página aberta). O site mostra a última verificação por loja.
+
+Verificação manual continua possível: edite `src/data/verified-offers.json`
+(mesmo formato) e faça push; a próxima coleta automática parte dele.
 
 ## Deploy
 
@@ -40,6 +61,7 @@ Projeto novo na Vercel (plano Hobby), ligado a este repositório: push na branch
 
 ## Limitações conhecidas (v1)
 
-- Steam/GOG/Epic mobile dependem de verificação manual no JSON — não há feed público confiável equivalente ao da Epic para free-to-keep com prazo.
+- Epic mobile: o endpoint público pode responder 403 anti-bot para o IP do GitHub Actions; quando isso acontece, vale a última oferta verificada ainda vigente (o site mostra o erro no check da loja).
+- Promoções de editora da Epic PC fora do feed semanal só entram por verificação manual no JSON; depois disso a coleta automática as preserva até expirar.
 - “Já resgatei” é por navegador/dispositivo (localStorage), sem sincronização.
 - Preços/prazos são os das lojas oficiais no Brasil e podem mudar; a página de resgate é a fonte final.
