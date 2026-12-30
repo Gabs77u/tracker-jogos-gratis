@@ -1,0 +1,99 @@
+{
+  "since": "2026-12-29",
+  "entries": [
+    {
+      "claimUrl": "https://store.epicgames.com/p/two-skateboards-driving-simulator-c0ea1f",
+      "effort": "1 clique na Epic: abrir a página e clicar em Obter com sua conta, concluindo o pedido de R$ 0. Fica na biblioteca sem precisar baixar.",
+      "endsAt": "2027-01-10T23:00:00.000Z",
+      "imageUrl": null,
+      "note": "Promoção da editora na Epic PC, jogo base para Windows a -100% confirmado na loja brasileira em 30/12/2026.",
+      "originalPriceLabel": "R$ 5,39",
+      "source": "verified",
+      "store": "epic_pc",
+      "title": "Two Skateboards Driving Simulator",
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "claimUrl": "https://store.epicgames.com/p/courier-of-the-dead-a4dcd9",
+      "effort": "1 clique na Epic: abrir a página e clicar em Obter com sua conta, concluindo o pedido de R$ 0. Fica na biblioteca sem precisar baixar.",
+      "endsAt": "2027-01-03T23:00:00.000Z",
+      "imageUrl": null,
+      "note": "Promoção da editora na Epic PC, jogo base para Windows a -100% confirmado na loja brasileira em 30/12/2026.",
+      "originalPriceLabel": "R$ 18,89",
+      "source": "verified",
+      "store": "epic_pc",
+      "title": "Courier of the Dead",
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "title": "Anna's Quest",
+      "store": "gog",
+      "endsAt": "2027-01-02T14:00:59.000Z",
+      "claimUrl": "https://www.gog.com/en/game/annas_quest",
+      "effort": "1 clique na GOG: entrar com sua conta e clicar em adicionar à biblioteca no banner do giveaway na página inicial (ou na página do jogo). Fica na biblioteca sem precisar baixar.",
+      "note": "Giveaway da GOG detectado automaticamente no banner oficial da página inicial. Resgatar pode inscrever em e-mails de marketing da GOG.",
+      "originalPriceLabel": "$19.99",
+      "imageUrl": "https://images.gog-statics.com/248fcfe9a1e4070de8ea98353f10330d9e6037fa915c775455ee2e53f276f4b2.png",
+      "source": "gog-home",
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "claimUrl": "https://store.epicgames.com/p/together-after-dark-fa0ce0",
+      "effort": "1 clique na Epic: abrir a página e clicar em Obter com sua conta, concluindo o pedido de R$ 0. Fica na biblioteca sem precisar baixar.",
+      "endsAt": "2027-01-02T03:03:00.000Z",
+      "imageUrl": null,
+      "note": "Promoção da editora na Epic PC, jogo base para Windows a -100% confirmado na loja brasileira em 30/12/2026.",
+      "originalPriceLabel": "R$ 7,99",
+      "source": "verified",
+      "store": "epic_pc",
+      "title": "Together After Dark",
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "title": "Another Crab's Treasure",
+      "store": "epic_pc",
+      "endsAt": "2026-12-31T16:00:00.000Z",
+      "claimUrl": "https://store.epicgames.com/p/another-crabs-treasure-643c46",
+      "effort": "1 clique na Epic: abrir a página e clicar em Obter com sua conta. Fica na biblioteca sem precisar baixar.",
+      "note": "Jogo grátis da semana na Epic (PC), via feed oficial da loja.",
+      "originalPriceLabel": null,
+      "imageUrl": "https://cdn1.epicgames.com/spt-assets/5511fb078e7a4e948cb979268b3628e3/another-crabs-treasure-18jae.jpg",
+      "source": "epic-feed",
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "claimUrl": "https://store.epicgames.com/p/calico-android-83faf9",
+      "effort": "Resgate dentro do app da Epic no Android: abrir a seção de jogos grátis, pegar o Calico e confirmar. Fica na biblioteca mobile sem precisar baixar.",
+      "endsAt": "2026-12-31T16:00:00.000Z",
+      "imageUrl": null,
+      "note": "Jogo mobile semanal da Epic (Android), jogo base a -100% confirmado na página oficial em 30/12/2026. A versão de PC não está incluída.",
+      "originalPriceLabel": "R$ 13,49",
+      "source": "verified",
+      "store": "epic_mobile",
+      "title": "Calico",
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "title": "The Survivalists",
+      "store": "epic_pc",
+      "endsAt": "2026-12-30T16:00:00.000Z",
+      "claimUrl": "https://store.epicgames.com/p/the-survivalists-a43bfc?lang=pt-BR",
+      "effort": "1 clique na Epic: abrir a página logado e clicar em obter. Fica na biblioteca sem precisar baixar.",
+      "note": "Verificado em 30/12/2026, último dia da oferta.",
+      "originalPriceLabel": "R$ 133,90",
+      "imageUrl": null,
+      "firstSeenAt": "2026-12-30"
+    },
+    {
+      "title": "Alien: Isolation",
+      "store": "epic_pc",
+      "endsAt": "2026-12-29T16:00:00.000Z",
+      "claimUrl": "https://store.epicgames.com/p/alien-isolation",
+      "effort": "1 clique na Epic: abrir a página logado e clicar em obter. Fica na biblioteca sem precisar baixar.",
+      "note": "Verificado no tracker em 29/12/2026, último dia da oferta.",
+      "originalPriceLabel": "R$ 179,00",
+      "imageUrl": null,
+      "firstSeenAt": "2026-12-29"
+    }
+  ]
+}

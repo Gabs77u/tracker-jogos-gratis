@@ -121,3 +121,27 @@ body {
 .alert-stores label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
 .alert-remind { display: block; margin-top: 12px; color: var(--muted); }
 .alert-remind select { min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; }
+
+/* Ponto 4: histórico */
+.tabs { display: flex; gap: 8px; margin: 20px 0 4px; }
+.history { margin-top: 12px; }
+.history-total { color: var(--muted); }
+.history-total strong { color: var(--accent); font-size: 1.2rem; }
+.history-search {
+  width: 100%; min-height: 48px; margin: 8px 0 16px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 12px; padding: 0 14px;
+  font-size: 1rem;
+}
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.history-item {
+  display: flex; gap: 16px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 12px;
+}
+.history-cover { width: 160px; flex: 0 0 160px; aspect-ratio: 16 / 9; border-radius: 10px; }
+.history-item h3 { margin: 2px 0 6px; }
+@media (max-width: 560px) {
+  .history-item { align-items: flex-start; }
+  .history-cover { width: 104px; flex-basis: 104px; }
+}

@@ -9,6 +9,13 @@ import {
   type Offer,
 } from "../shared/offers.mjs";
 import { expiryRemindersDue, newOffersToNotify } from "../shared/alerts.mjs";
+import {
+  mergeHistory,
+  searchHistory,
+  totalSavedBrl,
+  type HistoryEntry,
+} from "../shared/history.mjs";
+import historyData from "./data/history.json";
 import verified from "./data/verified-offers.json";
 
 type StoreFilter = "all" | Offer["store"];
@@ -86,6 +93,8 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [alerts, setAlerts] = useState<AlertPrefs>(loadAlerts);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [view, setView] = useState<"offers" | "history">("offers");
+  const [historyQuery, setHistoryQuery] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -150,6 +159,21 @@ export default function App() {
     for (const o of offers) c[o.store] = (c[o.store] ?? 0) + 1;
     return c;
   }, [offers]);
+
+  const historyEntries = useMemo(
+    () =>
+      mergeHistory(
+        historyData.entries as HistoryEntry[],
+        offers,
+        new Date(now).toISOString().slice(0, 10),
+      ),
+    [offers, now],
+  );
+  const saved = useMemo(() => totalSavedBrl(historyEntries), [historyEntries]);
+  const visibleHistory = useMemo(
+    () => searchHistory(historyEntries, historyQuery),
+    [historyEntries, historyQuery],
+  );
 
   const toggleClaimed = (offer: Offer) =>
     setClaimed((prev) => {
@@ -238,6 +262,74 @@ export default function App() {
           </p>
         )}
       </header>
+
+      <nav className="tabs" aria-label="Seções">
+        <button
+          type="button"
+          className={view === "offers" ? "chip active" : "chip"}
+          onClick={() => setView("offers")}
+        >
+          Ofertas atuais
+        </button>
+        <button
+          type="button"
+          className={view === "history" ? "chip active" : "chip"}
+          onClick={() => setView("history")}
+        >
+          Histórico
+        </button>
+      </nav>
+
+      {view === "history" ? (
+        <section className="history" aria-label="Histórico de jogos que já foram grátis">
+          <h2>Jogos que já foram grátis</h2>
+          <p className="history-total">
+            Quem resgatou tudo desde 29/12/2026 economizou{" "}
+            <strong>
+              {saved.total.toLocaleString("pt-BR", {
+                style: "currency",
+                currency: "BRL",
+              })}
+            </strong>{" "}
+            em {saved.priced} de {saved.totalEntries} jogos com preço original
+            confirmado em reais (os demais não entram na soma).
+          </p>
+          <input
+            className="history-search"
+            type="search"
+            placeholder="Buscar no histórico…"
+            value={historyQuery}
+            onChange={(e) => setHistoryQuery(e.target.value)}
+            aria-label="Buscar no histórico"
+          />
+          {visibleHistory.length === 0 && (
+            <p className="empty">Nenhum jogo do histórico bate com essa busca.</p>
+          )}
+          <ul className="history-list">
+            {visibleHistory.map((entry) => {
+              const expired = Date.parse(entry.endsAt) <= now;
+              return (
+                <li key={offerKey(entry)} className="history-item">
+                  <Cover offer={entry} className="history-cover" />
+                  <div>
+                    <p className="store">
+                      {STORES[entry.store]} · {expired ? "encerrou" : "ainda ativo"}
+                      {claimed.has(offerKey(entry)) && " · você resgatou ✓"}
+                    </p>
+                    <h3>{entry.title}</h3>
+                    <PriceLine offer={entry} />
+                    <p className="deadline">
+                      Visto em {entry.firstSeenAt} · até{" "}
+                      {formatDeadlineBRT(entry.endsAt)}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : (
+        <>
 
       {!payload && <p className="status">Carregando ofertas…</p>}
 
@@ -425,6 +517,9 @@ export default function App() {
             fontes oficiais das lojas. Oferta expirada sai da lista sozinha.
           </p>
         </section>
+      )}
+
+        </>
       )}
 
       <footer className="footer">
